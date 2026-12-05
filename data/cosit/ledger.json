@@ -9317,8 +9317,118 @@
           "dateBasis": "publication"
         }
       }
+    },
+    {
+      "id": "47565656092-1-2026-12-05T20:29:11.735Z-2026-10-06",
+      "collectionId": "47565656092-1-2026-12-05T20:29:11.735Z",
+      "at": "2026-12-05T20:29:15.268Z",
+      "collectorVersion": "b0f40475b0388466aaaf6b14eda526d02746d037",
+      "window": {
+        "from": "2026-10-06",
+        "to": "2026-10-19"
+      },
+      "sources": {
+        "receita": {
+          "status": "unavailable",
+          "count": 0,
+          "dateBasis": "decision"
+        },
+        "dou": {
+          "status": "unavailable",
+          "count": 0,
+          "dateBasis": "publication"
+        }
+      }
+    },
+    {
+      "id": "47565656092-1-2026-12-05T20:29:11.735Z-2026-10-20",
+      "collectionId": "47565656092-1-2026-12-05T20:29:11.735Z",
+      "at": "2026-12-05T20:29:18.721Z",
+      "collectorVersion": "b0f40475b0388466aaaf6b14eda526d02746d037",
+      "window": {
+        "from": "2026-10-20",
+        "to": "2026-11-02"
+      },
+      "sources": {
+        "receita": {
+          "status": "unavailable",
+          "count": 0,
+          "dateBasis": "decision"
+        },
+        "dou": {
+          "status": "unavailable",
+          "count": 0,
+          "dateBasis": "publication"
+        }
+      }
+    },
+    {
+      "id": "47565656092-1-2026-12-05T20:29:11.735Z-2026-11-03",
+      "collectionId": "47565656092-1-2026-12-05T20:29:11.735Z",
+      "at": "2026-12-05T20:29:21.429Z",
+      "collectorVersion": "b0f40475b0388466aaaf6b14eda526d02746d037",
+      "window": {
+        "from": "2026-11-03",
+        "to": "2026-11-16"
+      },
+      "sources": {
+        "receita": {
+          "status": "unavailable",
+          "count": 0,
+          "dateBasis": "decision"
+        },
+        "dou": {
+          "status": "unavailable",
+          "count": 0,
+          "dateBasis": "publication"
+        }
+      }
+    },
+    {
+      "id": "47565656092-1-2026-12-05T20:29:11.735Z-2026-11-17",
+      "collectionId": "47565656092-1-2026-12-05T20:29:11.735Z",
+      "at": "2026-12-05T20:29:23.548Z",
+      "collectorVersion": "b0f40475b0388466aaaf6b14eda526d02746d037",
+      "window": {
+        "from": "2026-11-17",
+        "to": "2026-11-30"
+      },
+      "sources": {
+        "receita": {
+          "status": "unavailable",
+          "count": 0,
+          "dateBasis": "decision"
+        },
+        "dou": {
+          "status": "unavailable",
+          "count": 0,
+          "dateBasis": "publication"
+        }
+      }
+    },
+    {
+      "id": "47565656092-1-2026-12-05T20:29:11.735Z-2026-12-01",
+      "collectionId": "47565656092-1-2026-12-05T20:29:11.735Z",
+      "at": "2026-12-05T20:29:25.659Z",
+      "collectorVersion": "b0f40475b0388466aaaf6b14eda526d02746d037",
+      "window": {
+        "from": "2026-12-01",
+        "to": "2026-12-05"
+      },
+      "sources": {
+        "receita": {
+          "status": "unavailable",
+          "count": 0,
+          "dateBasis": "decision"
+        },
+        "dou": {
+          "status": "unavailable",
+          "count": 0,
+          "dateBasis": "publication"
+        }
+      }
     }
   ],
   "embeddings": {},
-  "revision": "75f812b77a80453a39d2b46cbbf23e3c6801bb12e61110ac43afad95ce6b699f"
+  "revision": "ae4dd044f245e7b802a56ee0d31565cbf053206026e6fda1a81a187405f1c3f1"
 }
