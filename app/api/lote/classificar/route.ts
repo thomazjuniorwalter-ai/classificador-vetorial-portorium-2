@@ -3,7 +3,7 @@ import { retrieveEcics, ecicsInstructions } from "../../../lib/ecics-retrieval";
 import { ecicsEvidenceSummary } from "../../../lib/ecics-presentation";
 import { normativeInstructions, retrievedSourceNames } from "../../../lib/classification-grounding";
 import { getPortalAccess, portalAccessResponse } from "../../../lib/auth";
-import { PROMPT_ID, PROMPT_VERSION } from "../../../lib/classificador-prompt";
+import { CLASSIFICADOR_INSTRUCTIONS, classificationSettings } from "../../../lib/classificador-prompt";
 import { normalizarNcm, validarDetalhesTriagem } from "../../../lib/triagem";
 
 export const runtime = "nodejs";
@@ -55,10 +55,10 @@ export async function POST(request: Request) {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        prompt: { id: PROMPT_ID, version: PROMPT_VERSION },
+        ...classificationSettings(),
         store: false,
         include: ["file_search_call.results"],
-        input: [{ role: "developer", content: normativeInstructions + "\n" + cositInstructions + "\n" + ecicsInstructions }, { role: "user", content: [{
+        input: [{ role: "developer", content: CLASSIFICADOR_INSTRUCTIONS + "\n\n" + normativeInstructions + "\n" + cositInstructions + "\n" + ecicsInstructions }, { role: "user", content: [{
           type: "input_text",
           text: `Faça uma classificação independente da mercadoria abaixo, seguindo o mesmo método do Classificador Portorium. A NCM informada pelo cliente não está disponível nesta consulta. Responda com NCM, confiança qualitativa estimada, justificativa objetiva e informacoesPendentes. Explique a relação entre características técnicas e fundamento recuperado. Não invente fontes. Quando faltar característica decisiva, devolva ncm vazia, confiança 0 e perguntas específicas sobre o produto. Não preencha lacunas por suposição. Se não recuperar fundamento necessário, registre essa limitação na justificativa e em informacoesPendentes, distinguindo-a de dados técnicos ausentes.\n\nInformações técnicas da mercadoria:\n${descricao}\n\n${cosit.context}\n\n${ecics.context}`,
         }] }],

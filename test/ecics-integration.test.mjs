@@ -1,3 +1,4 @@
+import * as classifier from "../app/lib/classificador-prompt.ts";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -35,7 +36,7 @@ function route(file, { access = 'authorized', responses = [], extracted = '', mo
       if (name.endsWith('/ecics-retrieval')) return retrieval;
       if (name.endsWith('/ecics-presentation')) return presentation;
       if (name.endsWith('/classification-grounding')) return grounding;
-      if (name.endsWith('/classificador-prompt')) return { PROMPT_ID: 'saved_prompt_test', PROMPT_VERSION: '1' };
+      if (name.endsWith('/classificador-prompt')) return classifier;
       if (name.endsWith('/triagem')) return triagem;
       if (name.endsWith('/upload-limits')) return uploads;
       if (name.endsWith('/auth')) return { getPortalAccess: async () => ({ status: access }), portalAccessResponse: () => Response.json({}, { status: 401 }) };
@@ -70,8 +71,9 @@ test('análise individual consulta o extrato real e mantém CN separada da NCM p
   assert.ok(data.retrievedSources.includes('Ementa Cosit de teste'));
   assert.ok(data.retrievedSources.some(source => source.includes('ECICS') && source.includes('0010079-8')));
   const body = responses[0];
-  assert.equal(Object.hasOwn(body, 'tools'), false); // Não substitui ferramentas do prompt salvo.
-  assert.equal(body.prompt.id, 'saved_prompt_test');
+  assert.deepEqual(body.tools[0].vector_store_ids, [classifier.CLASSIFICADOR_VECTOR_STORE]);
+  assert.equal(body.model, classifier.CLASSIFICADOR_MODEL);
+  assert.equal(Object.hasOwn(body, 'prompt'), false);
   assert.match(body.input[0].content, /CN europeia NÃO é NCM/);
   assert.ok(body.input[1].content.some(part => part.text?.includes('0010079-8')));
 });

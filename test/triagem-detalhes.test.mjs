@@ -1,3 +1,4 @@
+import * as classifier from "../app/lib/classificador-prompt.ts";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,7 +19,7 @@ function load(file, { access = 'authorized', resposta, calls = [] } = {}) {
       if (name === 'exceljs') return ExcelJS;
       if (name.endsWith('/triagem')) return triagem;
       if (name.endsWith('/classification-grounding')) return grounding;
-      if (name.endsWith('/classificador-prompt')) return { PROMPT_ID: 'test', PROMPT_VERSION: '1' };
+      if (name.endsWith('/classificador-prompt')) return classifier;
       if (name.endsWith('/cosit-retrieval')) return { retrieveCosit: async () => ({sources: ['Ementa oficial: teste'], context: 'Ementa', status: 'retrieved'}), cositInstructions: '' };
       if (name.endsWith('/ecics-retrieval')) return { retrieveEcics: async () => ({sources: [], context: '', status: 'not_applicable'}), ecicsInstructions: '' };
       if (name.endsWith('/ecics-presentation')) return {ecicsEvidenceSummary: () => undefined};
