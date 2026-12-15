@@ -1,3 +1,4 @@
+import * as classifier from "../app/lib/classificador-prompt.ts";
 import * as uploadLimits from '../app/lib/upload-limits.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,7 +20,7 @@ function loadRoute(path = "app/api/classificar/route.ts") {
       if(name.endsWith('/ecics-presentation')) return {ecicsEvidenceSummary:()=>undefined};
       if(name.endsWith('/auth')) return {getPortalAccess:async()=>({status:'authorized'})};
       if(name.endsWith('/upload-token')) return {verifyUploadToken:()=>({fileId:'file_qa',filename:'Ficha.PDF',size:100})};
-      if(name.endsWith('/classificador-prompt')) return {PROMPT_ID:'prompt_qa',PROMPT_VERSION:'1'};
+      if(name.endsWith('/classificador-prompt')) return classifier;
       if(name.endsWith('/classification-grounding')) return {normativeInstructions,retrievedSourceNames};
       throw new Error(name);
     }
@@ -36,7 +37,7 @@ test('anexo não substitui as ferramentas normativas; leitura e classificação 
     if(url.endsWith('/vector_stores')&&init.method==='POST') return Response.json({id:'vs_temporary'});
     if(url.includes('/vector_stores/vs_temporary/files?')) return Response.json({data:[{status:'completed'}]});
     if(url.endsWith('/responses')) {
-      if(body.model) return Response.json({status:'completed',output_text:'CAS e composição: evidência sintética de Ficha.PDF'});
+      if(body.model === classifier.EXTRACTION_MODEL) return Response.json({status:'completed',output_text:'CAS e composição: evidência sintética de Ficha.PDF'});
       return Response.json({id:'resp_qa',output_text:JSON.stringify({ncm:'',confianca:10,classificacao:'Condicional',descricaoAduaneira:'Exemplo',justificativa:'Trecho não recuperado nesta análise',informacoesPendentes:'Validar fontes'}),output:[{type:'file_search_call',results:[{filename:'NESH.pdf'}]}]});
     }
     return Response.json({});
@@ -48,7 +49,10 @@ test('anexo não substitui as ferramentas normativas; leitura e classificação 
     const responses=calls.filter(c=>c.url.endsWith('/responses'));
     assert.equal(responses.length,2);
     assert.deepEqual(responses[0].body.tools[0].vector_store_ids,['vs_temporary']);
-    assert.equal(Object.hasOwn(responses[1].body,'tools'),false);
+    assert.deepEqual(responses[1].body.tools[0].vector_store_ids,[classifier.CLASSIFICADOR_VECTOR_STORE]);
+    assert.equal(responses[1].body.tool_choice,'required');
+    assert.equal(Object.hasOwn(responses[1].body,'prompt'),false);
+    assert.ok(!calls.some(c=>c.url.endsWith('/vector_stores/'+classifier.CLASSIFICADOR_VECTOR_STORE)&&c.method==='DELETE'));
     assert.match(responses[1].body.input[0].content,/NÃO prova ausência/);
     assert.match(responses[1].body.input[1].content.at(-1).text,/evidência sintética/);
     assert.ok(calls.some(c=>c.url.endsWith('/vector_stores/vs_temporary')&&c.method==='DELETE'));

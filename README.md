@@ -1,6 +1,6 @@
 # Classificador Vetorial Portorium — versão Vercel
 
-Aplicação para consultar o Prompt `CLASSIFICAÇÃO FISCAL 2408` pela Responses API da OpenAI, com descrição textual e até dez documentos por análise.
+Aplicação para executar as instruções versionadas de `CLASSIFICAÇÃO FISCAL 2408` pela Responses API da OpenAI, com descrição textual e até dez documentos por análise.
 
 ## Publicação sem expor a API key
 
@@ -22,8 +22,8 @@ Digite uma descrição ou anexe documentos e clique em **Analisar mercadoria**. 
 - planilhas e imagens: arquivos e soma menores que 50 MB, conforme o limite de entrada direta da API;
 - arquivos acima de 3 MB são enviados em partes autenticadas de até 3 MB, sem exceder o limite de corpo da Vercel; cada parte é vinculada ao usuário, ao envio e à ordem por assinatura no servidor;
 - uploads incompletos são cancelados em caso de falha; os concluídos continuam sendo removidos após a análise e têm expiração de segurança de 24 horas no envio em partes;
-- a chave precisa pertencer ao mesmo projeto OpenAI que contém o Prompt e seus Vector Stores;
-- o Prompt utilizado é a versão 1.
+- a chave precisa pertencer ao mesmo projeto OpenAI que contém a base vetorial permanente;
+- as instruções da versão 1 foram recuperadas do histórico e são mantidas em `app/lib/classificador-prompt.ts`; a pesquisa usa a BASE ÚNICA CLASSIFICADOR diretamente.
 
 ## Estrutura da resposta
 
@@ -83,7 +83,7 @@ Crie `.env.local` a partir de `.env.example`, cadastre a chave e execute `npm in
 
 ## Parecer e recuperação normativa
 A análise individual exporta PDF e Word editável como parecer técnico preliminar, com objeto, elementos técnicos, fundamentação, arquivos recuperados, conclusão, pendências, disclaimer e campos para revisão profissional. Os documentos exportados preservam a resposta recebida; não inventam fundamentos ausentes.
-Anexos pesquisáveis são lidos em uma chamada separada (gpt-5-mini). A chamada de classificação usa as ferramentas do prompt armazenado, sem substituí-las pela base temporária dos anexos. Há uma chamada adicional de API quando existem anexos pesquisáveis. A resposta distingue trecho não recuperado de documento ausente do acervo. Os nomes retornados pela pesquisa não certificam vigência ou aplicabilidade. O inventário e a configuração do acervo permanente ainda precisam ser verificados no projeto OpenAI.
+Anexos pesquisáveis são lidos em uma chamada separada (gpt-6.1-terra). A chamada de classificação usa a ferramenta de pesquisa normativa configurada explicitamente, sem substituí-las pela base temporária dos anexos. Há uma chamada adicional de API quando existem anexos pesquisáveis. A resposta distingue trecho não recuperado de documento ausente do acervo. Os nomes retornados pela pesquisa não certificam vigência ou aplicabilidade. O inventário e a configuração do acervo permanente ainda precisam ser verificados no projeto OpenAI.
 
 
 ## Catálogo de Produtos — preparação e auditoria
@@ -146,7 +146,7 @@ essas referências; a exportação de lote mantém as fontes recuperadas. A CN
 europeia não preenche automaticamente a NCM brasileira: códigos curtos não são
 completados com zeros, vários registros de um CAS são preservados e substâncias
 isoladas são confrontadas com preparações que contenham o mesmo componente.
-As bases normativas e as ferramentas do prompt existente continuam disponíveis.
+As bases normativas e as ferramentas de pesquisa normativa continuam disponíveis.
 
 Não há sincronização automática nem chamada externa à OpenAI para consultar o
 índice ECICS. Quando há anexos, uma leitura técnica prévia extrai os identificadores;
