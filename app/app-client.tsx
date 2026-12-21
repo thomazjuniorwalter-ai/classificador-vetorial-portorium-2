@@ -28,24 +28,52 @@ export default function ClassificadorApp({ user, cosit, ecics }: { user: { displ
     if(loading)return;
     setLoading(true);setError("");setResult(null);setReportSnapshot(null);setExportError("");
     const tokens:string[]=[];
-    let analysisStarted=false;
+
     try{
       for(let index=0;index<files.length;index+=1){
         const file=files[index];
-        setProgress(`Enviando documento ${index+1} de ${files.length}: ${file.name}`);
-        const token=await uploadDocument(file,percent=>setProgress(`Enviando documento ${index+1} de ${files.length}: ${file.name} · ${percent}%`));
-        tokens.push(token);
+        const label=`Documento ${index+1} de ${files.length} · ${file.name}`;
+        setProgress("Lendo "+label);
+        let copy:File;
+        try {
+          copy=new File([await file.arrayBuffer()],file.name,{type:file.type});
+        } catch {
+          throw new Error(label+": não foi possível abrir o arquivo. Salve uma cópia local e selecione-a novamente.");
+        }
+        for(let attempt=1;attempt<=3;attempt++){
+          try {
+            tokens.push(await uploadDocument(copy,percent=>setProgress(label+" · "+percent+"%"+(attempt>1?" · tentativa "+attempt:""))));
+            break;
+          } catch(error){
+            const message=error instanceof Error?error.message:"Falha no envio.";
+            if(!/failed to fetch|networkerror|load failed/i.test(message)) throw new Error(label+": "+message);
+            if(attempt===3) throw new Error(label+": conexão interrompida após três tentativas de envio.");
+            await new Promise(resolve=>setTimeout(resolve,1000*attempt));
+          }
+        }
       }
-      setProgress(files.length?"Documentos enviados. Consultando as bases…":"Consultando as bases…");
-      analysisStarted=true;
-      const response=await fetch("/api/classificar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({descricao,documentos:tokens})});
-      const raw=await response.text();let data:any;
-      try{data=JSON.parse(raw)}catch{throw new Error(response.status===504?"A análise ultrapassou o tempo disponível. Tente novamente.":"A função de análise encontrou uma falha temporária na hospedagem.")}
-      if(!response.ok)throw new Error(data.error||"Não foi possível concluir a análise.");
+      const runStage=async(stage:string,extra:Record<string,string>={})=>{
+        const label=stage==="read"?"Leitura técnica dos anexos":"Classificação fiscal";
+        setProgress(label+"…");
+        let response:Response,raw:string;
+        try{
+          response=await fetch("/api/classificar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({descricao,documentos:tokens,stage,...extra})});
+          raw=await response.text();
+        }catch{throw new Error(label+": conexão interrompida enquanto aguardava a resposta do servidor.")}
+        let data:any;
+        try{data=JSON.parse(raw)}catch{throw new Error(label+(response.status===504?": tempo de processamento esgotado.":": resposta incompleta do servidor."))}
+        if(!response.ok)throw new Error(data.error||label+": falha no servidor.");
+        return data;
+      };
+      let data=await runStage(tokens.length?"read":"single");
+      if(data.evidence && data.proof){
+        data=await runStage("finish",{evidence:data.evidence,proof:data.proof});
+      }
+      if(!data.result)throw new Error("A classificação não retornou um resultado completo.");
       setResult(data.result);
       setReportSnapshot({result:data.result,description:descricao,filenames:files.map(file=>file.name),analyzedAt:new Date().toISOString(),analyst:user.displayName+" ("+user.email+")",responseId:data.responseId,retrievedSources:data.retrievedSources,cositMetadata:data.cositMetadata,ecics:data.ecics});
     }catch(problem){
-      if(!analysisStarted&&tokens.length){void fetch("/api/arquivos",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({tokens})})}
+      if(tokens.length){void fetch("/api/arquivos",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({tokens})}).catch(()=>undefined)}
       setError(problem instanceof Error?problem.message:"Erro inesperado.");
     }finally{setLoading(false);setProgress("")}
   };
