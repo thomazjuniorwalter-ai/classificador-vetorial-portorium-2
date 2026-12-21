@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { MAX_FILES, FILE_SEARCH_EXTENSIONS, validateDocuments } from "../../lib/upload-limits";
 import { openAiJson, createTemporaryVectorStore, deleteVectorStore, deleteDocuments, outputText } from "../../lib/documentos-temporarios";
 import { retrieveCosit, cositInstructions } from "../../lib/cosit-retrieval";
@@ -51,11 +52,20 @@ export async function POST(request: Request) {
     return Response.json({ error: "A chave da API ainda não foi configurada no servidor." }, { status: 503 });
   }
 
+  let stage = "";
+  let proof = "";
+  let evidence = "";
+  let retainFiles = false;
   let descricao = "";
   let documents: ReturnType<typeof verifyUploadToken>[] = [];
   let vectorStoreId: string | null = null;
   try {
     const body = await request.json();
+    stage = body?.stage;
+    if (stage === "finish") {
+      proof = typeof body.proof === "string" ? body.proof : "";
+      evidence = typeof body.evidence === "string" ? body.evidence : "";
+    }
     descricao = String(body?.descricao ?? "").trim();
     const tokens = Array.isArray(body?.documentos) ? body.documentos : [];
     if (tokens.length > MAX_FILES) {
@@ -85,12 +95,23 @@ export async function POST(request: Request) {
       /^(png|jpe?g|webp)$/.test(extension(file.filename))
         ? { type: "input_image", file_id: file.fileId, detail: "auto" }
         : { type: "input_file", file_id: file.fileId });
-    vectorStoreId = await createTemporaryVectorStore(searchableDocuments, apiKey);
+    // Bind the intermediate reading to this user, description and exact uploads.
+    const sign = (value: string) => createHmac("sha256", apiKey)
+      .update(JSON.stringify(["technical-reading-v1", access.email, descricao, documents, value]))
+      .digest("base64url");
+    if (stage === "finish") {
+      const expected = Buffer.from(sign(evidence));
+      const received = Buffer.from(proof);
+      if (!evidence || received.length !== expected.length || !timingSafeEqual(received, expected)) {
+        return Response.json({error:"Leitura dos anexos inválida. Reenvie os documentos."}, {status:400});
+      }
+    }
+    if (stage !== "finish") vectorStoreId = await createTemporaryVectorStore(searchableDocuments, apiKey);
 
     // Read supporting documents separately so their temporary search tool never
     // replaces the permanent normative tools explicitly configured for classification.
-    let technicalEvidence = "";
-    if (vectorStoreId || directDocuments.length) {
+    let technicalEvidence = evidence;
+    if (!technicalEvidence && (vectorStoreId || directDocuments.length)) {
       const extracted = await openAiJson("https://api.openai.com/v1/responses", apiKey, {
         method: "POST",
         body: JSON.stringify({
@@ -113,6 +134,11 @@ export async function POST(request: Request) {
       if (extracted.status !== "completed" || !technicalEvidence) {
         throw new Error("Não foi possível concluir a leitura técnica dos anexos. Tente novamente.");
       }
+    }
+    if (stage === "read" && technicalEvidence) {
+      const response = Response.json({evidence:technicalEvidence, proof:sign(technicalEvidence)}, {headers:{"Cache-Control":"no-store"}});
+      retainFiles = true;
+      return response;
     }
     const content: any[] = [
       {
@@ -173,7 +199,7 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   } finally {
-    await deleteVectorStore(vectorStoreId, apiKey);
-    await deleteDocuments(documents, apiKey);
+    try { await deleteVectorStore(vectorStoreId, apiKey); }
+    finally { if (!retainFiles) await deleteDocuments(documents, apiKey); }
   }
 }
